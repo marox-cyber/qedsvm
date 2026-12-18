@@ -14,8 +14,9 @@
   What is proved now:
   * `Examples.PTokenTransferSuccess.requirement_of_reachesEdge` starts from a
     runtime reaching any of PCs 4825, 4832, 5250 and yields the full
-    owner-or-delegate-within-allowance requirement (with one `sorry` for the
-    allowance extraction; the owner/delegate-signed part is proved).
+    owner-or-delegate-within-allowance requirement. The owner/delegate-signed
+    part and the delegate allowance extraction are proved; the remaining
+    `sorry` is only in `exitZero_reachesTransferEdge` below.
   What is a skeleton only:
   * `exitZero_reachesTransferEdge` below: connect a clean exit 0 to reaching
     one of the three Transfer success edges. This is the gap named in the
