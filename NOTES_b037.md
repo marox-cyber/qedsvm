@@ -18,14 +18,16 @@
 
 - `examples/lean/PToken/TransferSuccess.lean` — supporting Lean proofs.
 - `examples/lean/PToken/Proof.lean` — main `Proof.lean` draft/skeleton.
+- `examples/lean/PToken/ProofErrorTail.lean` — CleanOrFault bridge and stop 4725 fail-closed proofs.
+- `examples/lean/PToken/ProofCut.lean` — stop 200 contradiction and static cut to PC 3542.
 - `Proof.lean` (repo root) — imports `PToken.Proof`.
 
-## What is ready (proved, subject to local build check)
+## What is ready (proved, locally checked)
 
-- Inspected `PToken.TransferSpec` (`transfer_requires`,
-  `transfer_native_requires`, `transfer_zero_requires`), `SuccessPaths`,
-  `SuccessInputs`, `ReadableFields`, `ErrorTail`, `FailClosed`, `PathCond`,
-  generated lifts, and `success-proof-inputs.json`.
+- `PToken.TransferSpec` (`transfer_requires`, `transfer_native_requires`,
+  `transfer_zero_requires`), `SuccessPaths`, `SuccessInputs`,
+  `ReadableFields`, `ErrorTail`, `PathCond`, generated lifts and
+  `success-proof-inputs.json` inspected.
 - `signedAuthority_of_TransferAuthority`: with authority data length `0`, the
   two multisig disjuncts of `TransferAuthority` are impossible. Proved.
 - `signedAuthority_of_edge_4825`, `_4832`, `_5250`: derive signed owner or
@@ -33,73 +35,85 @@
   Proved.
 - `signedAuthority_of_reachesEdge`: combines the three edges into one
   `ReachesTransferEdge` predicate (some step `k <= n` at top level has PC
-  4825, 4832, or 5250). Proved from existing theorems.
-- `allowance_of_delegate_edge`: **now proved (no `sorry`)**. Under
-  `authorityNoData` (`authority data length = 0`), `allowanceAbsMap` extends
-  the checked abstract map with the assumed input word at offset 21096 = 0
-  (`absStepA authorityNoDataAssumed`). `native_decide` verifies the refined
-  `absCheck` and the `iguardCheck` pins: at PC 5218, `r4 = inLoad dword 217`
+  4825, 4832, or 5250). Proved.
+- `allowance_of_delegate_edge`: **proved (no `sorry`)**. Under
+  `authorityNoData`, `allowanceAbsMap` extends the checked abstract map with
+  the assumed input word at offset 21096 = 0. `native_decide` verifies the
+  refined `absCheck` and `iguardCheck` pins: at PC 5218, `r4 = inLoad dword 217`
   and `r2 = inLoad dword 31361`. The edge path conditions then give either the
-  PC 5218 fall-through guard fact (allowance) or, on an owner route, the four
-  owner-key guards (contradicting `h_not_owner`). Hence
+  PC 5218 fall-through guard fact (allowance) or the owner-key guards
+  (contradicting `h_not_owner`). Hence
   `transferAmount s0 <= delegatedAmount s0`.
 - `requirement_of_reachesEdge`: yields the full candidate requirement
-  (owner signed, or delegate signed with `amount <= delegated_amount`) with
-  both open lemmas now discharged except `exitZero_reachesTransferEdge`.
+  (owner signed, or delegate signed with `amount <= delegated_amount`); only
+  `exitZero_reachesTransferEdge` remains `sorry`.
 - Draft predicates: `authorityNoData`, `TransferSuccessRequires`,
   `SignedAuthority`, `ReachesTransferEdge`; input offsets `217`
   (`delegated_amount`), `31360` (instruction discriminator), `31361` (amount,
   valid with no-data authority).
+- **New fail-closed and clean/fault bridge lemmas (`ProofErrorTail.lean`, `ProofCut.lean`, imported by `Proof.lean`):**
+  - `CleanOrFault s := s.vmError = none ∨ ∃ e, s.vmError = some e ∧
+    s.exitCode = some e.toSentinel`; helpers for access/guard/hash/PDA/syscall
+    steps, `executeFn_cleanOrFault`, `cleanOrFault_vmError_none`,
+    `executeFn_vmError_none`, `toSentinel_ne_zero`.
+  - Stop 4725 (error tail entry): checked pins `flow4725Check_ok`,
+    `Flow4725Code`, `flow4725Code_pinned`; `tail3541_fails_closed`,
+    `tail4728_fails_closed`, `tail4725_fails_closed`; plus real-program
+    wrappers `ptoken_4725_fails_closed` and
+    `ptoken_4725_no_clean_exit_zero`. Thus a top-level state at PC 4725
+    cannot later halt cleanly with exit code 0.
+  - Stop 200: `no_reach_200`, proved with a checked path condition at target
+    200 (`guard199to200`, `guardsCheck` via `native_decide`) forcing `r2 != 3`
+    at PC 199, contradicting the checked abstract map pin at PC 199
+    (`abs199_r2_check`: `r2 = inLoad .byte 0`) and `h_account_count` (byte
+    0 = 3). No top-level run from the entrypoint can reach PC 200.
+  - Static cut: `cutStops = [4825, 4832, 5250, 200, 312, 4725]`;
+    `cutStops_check` verifies with `visitsCheck` (`native_decide`) that every
+    top-level run from entry 198 that reaches shared exit PC 3542 first visits
+    one of those stops running at top level. Packaged as
+    `reaches3542_visits_cut`.
 
-## Open lemmas / what depends on the unpublished statement
+## Open lemmas / exact remaining blocker
 
-1. `exitZero_reachesTransferEdge`
-   (`examples/lean/PToken/Proof.lean`): still `sorry`.
-   **Live-state fix applied:** the statement now requires
-   `s0.exitCode = none` and `s0.vmError = none`, and
-   `transfer_succeeds_requires` takes and passes the same hypotheses. Without
-   them, `n = 0` with `s0.pc = 198` and `s0.exitCode = some 0` was a
-   counterexample to the draft.
+1. `exitZero_reachesTransferEdge` in `examples/lean/PToken/Proof.lean` is
+   still the only `sorry`. Statement carries live-state hypotheses
+   `s0.exitCode = none` and `s0.vmError = none`, so the earlier `n = 0`
+   counterexample is excluded.
 
-   **Exact remaining subgoal.** Given a live top-level run from PC 198 whose
-   final `exitCode = some 0`, prove it visits PC 4825, 4832, or 5250 at top
-   level. The run must first be tied to the single program exit PC 3542 (or
-   shown directly to hit a Transfer edge); VM faults are excluded using
-   `s0.vmError = none` plus the fault-sentinel/fail-closed facts, and the
-   non-Transfer instruction arms are excluded by the input layout gates.
+   **Remaining subgoals to close the bridge:**
+   - Tie an arbitrary clean exit-0 run to the shared terminal exit PC 3542
+     (with `r0 = 0`) and exclude other `.exit` PCs reachable from entry 198.
+     Once at 3542 running, `reaches3542_visits_cut` splits the run into the
+     stop set `{4825, 4832, 5250, 200, 312, 4725}`; stop 200 is impossible by
+     `no_reach_200`, stop 4725 cannot exit cleanly by
+     `ptoken_4725_no_clean_exit_zero` (using `executeFn_vmError_none` from the
+     clean-exit run), and stops 4825/4832/5250 directly give
+     `ReachesTransferEdge`.
+   - **Stop 312 is the hard remaining case.** PC 312 is the shared fallback
+     dispatcher (also the target of early input-length/duplicate guards).
+     With `h_account_count = 3`, the dispatcher's byte/dword checks with
+     0/1/2 fail and route toward PC 3361; the remaining reachable code from
+     312 still contains thousands of static PCs and many exit/helper PCs.
+     No contradiction from the current hypotheses alone is available; the
+     needed statement is that any clean exit-0 run from a top-level state at
+     312 reaches a Transfer edge or cannot exit 0 (equivalently its clean exit
+     must be PC 3542 with `r0 != 0`, or it enters the fail-closed tail). This
+     needs a static reachability/abstract-value analysis of the 312 subtree
+     (pointer/length overlaps and helper calls), which is not formalized yet.
+   - Excluding arbitrary helper `.exit` PCs needs a static closure argument
+     that the only clean top-level terminal reachable from 198 is PC 3542
+     (other listed `.exit` PCs are in error/helper code, usually entered with
+     fail-closed tails). This is not yet proved separately.
 
-   **Concrete cut tried.** A static CFG analysis of `PTokenText` gives a cut
-   from entry 198 to exit 3542 with stops
-   `{4825, 4832, 5250, 200, 312, 4725}` (closed under all static successors
-   except those stops). This can be discharged with `PathCond.visits_one_of`
-   using `SVM.SBPF.ptNoret_sound` / `ptNoret`, after checking the decoded
-   program with `native_decide`.
-   * Stop 200: only reached from PC 199 (`jeq r2, 3, 304`) by the false
-     branch. `PathCond.path_condition` at target 200 with the reversed guard
-     `{pc := 199, insn := .jeq .r2 (.imm 3) 304, onSucc := 200}` gives
-     `r2 != 3`; an `IGuard` pinning `r2` to `inLoad .byte field_account_count`
-     contradicts `h_account_count`.
-   * Stop 4725: the common error handler. It needs the same treatment as the
-     error tail (show it reaches 3536/3541 or otherwise fails closed with
-     `ErrorTail.error_tail_fails_closed` / `PTokenErrorTail`.
-     `ptoken_error_tail_fails_closed` and `FailClosed.FailsClosed`).
-   * Stop 312: the shared fallback dispatcher. With `h_account_count = 3`,
-     the dword load at input offset 0 has low byte 3, so its comparisons with
-     0, 1, 2 fail and it routes through PC 3361; the remaining branches of
-     that dispatcher still need a path-condition/input-guard analysis (or a
-     fail-closed argument) to show they cannot exit 0 without a Transfer
-     edge.
-
-   **What was tried.** Decoded the embedded `.text` and ran a CFG cut search
-   (Python over `examples/lean/Generated/PTokenText.lean`) that found the cut
-   above and verified that with early input gates
+   **What was tried for stop 312.** Python/Lean `#eval` CFG cut search over
+   `PTokenText` found the cut above and confirmed with early input gates
    `199 -> 304`, `305 -> 306`, `307 -> 308`, `309 -> 310`, `311 -> 3991`,
-   `4000 -> 4001` no other success-edge predecessor is reachable. A refined
-   symbolic pass from 312 is complicated by pointer arithmetic and overlap
-   between the byte at offset 0 and the dword read at offset 0; this is the
-   main piece still to formalize in Lean.
+   `4000 -> 4001` that no non-cut success edge is statically reachable. A
+   refined symbolic pass from 312 is still complicated by pointer arithmetic
+   and byte/dword overlap at input offset 0; formalizing that pass is the
+   main piece left.
 
-Exact theorem statement is unpublished, so adapt when it opens:
+Exact official theorem statement is unpublished, so adapt when it opens:
 - likely name/namespace and exact hypothesis names;
 - whether "succeeded" means `exitCode = some 0`, or `Outcome = .ok 0` /
   also `vmError = none`;
@@ -117,7 +131,8 @@ Exact theorem statement is unpublished, so adapt when it opens:
 1. Paste official theorem statement into `examples/lean/PToken/Proof.lean`
    and adjust predicate/offset names. Add the live initial-state hypotheses
    (`exitCode = none`, etc.) if the official statement does not supply them.
-2. Finish `exitZero_reachesTransferEdge`; remove the last `sorry`.
+2. Finish the remaining terminal/stop-312 part of `exitZero_reachesTransferEdge`;
+   remove the last `sorry`.
 3. Register new modules in `lakefile.lean` (`Examples` roots) and
    `AxiomAudit.lean` if required, then run:
    `lake build PToken.Proof` (with real cargo/leanbridge available) and the
@@ -129,28 +144,27 @@ Exact theorem statement is unpublished, so adapt when it opens:
 - `PToken.TransferSpec` and its dependencies built successfully with Lean
   `4.30.0` (384 jobs, `EXIT:0`). Local check used a temporary stub for the
   missing `cargo`/leanbridge and temporarily skipped the unrelated heavy
-  `SVM/Native/BpfLoaderUpgradeable` module; tracked files were restored,
-  `git status` shows only the four new files.
-- `lake env lean examples/lean/PToken/TransferSuccess.lean` passes with no
-  `sorry` and no warnings after the allowance proof.
-- `lake env lean examples/lean/PToken/Proof.lean` and root `Proof.lean` pass;
-  the only warning is the expected `sorry` in `exitZero_reachesTransferEdge`.
-  After adding `exitCode = none` and `vmError = none`, the statement is live
-  and the only remaining gap is the bridge described above.
+  `SVM/Native/BpfLoaderUpgradeable` module; tracked files were restored.
+- `lake env lean examples/lean/PToken/Proof.lean` and root `Proof.lean` pass
+  (exit 0); the only warning is the expected
+  `examples/lean/PToken/Proof.lean:202:8: warning: declaration uses sorry` in
+  `exitZero_reachesTransferEdge`. All new 200/4725/cut lemmas compile without
+  `sorry`.
 - Axioms: `signedAuthority_of_TransferAuthority` uses only standard
   (`propext`, `Quot.sound`); `signedAuthority_of_reachesEdge` adds the
   existing `native_decide` axioms from `SuccessPaths`/`PanicChain`, no
-  `sorryAx`. After the allowance proof, `allowance_of_delegate_edge` uses the
-  standard axioms plus the new `native_decide` pins (`allowanceAbsOk`,
-  `allowance5218Ok`, `allowanceOwnerOk`) and the existing SuccessPaths
-  axioms, with no `sorryAx`. Only `exitZero_reachesTransferEdge` (and
-  theorems depending on it, including `requirement_of_reachesEdge` and
-  `transfer_succeeds_requires`) still include `sorryAx`.
+  `sorryAx`. `allowance_of_delegate_edge` and the new checked pins use
+  standard axioms plus `native_decide` pins, no `sorryAx`. Only
+  `exitZero_reachesTransferEdge` (and theorems depending on it, including
+  `requirement_of_reachesEdge` and `transfer_succeeds_requires`) still include
+  `sorryAx`.
 
 ## Draft branch
 
 - Pushed to fork `https://github.com/marox-cyber/qedsvm`, branch
   `draft-b037`, based on pinned commit
-  `898859599c83c436365c10ae1b0802ede014ca5b`. This update closes
-  `allowance_of_delegate_edge` and leaves only
-  `exitZero_reachesTransferEdge` as `sorry`. No pull request opened.
+  `898859599c83c436365c10ae1b0802ede014ca5b`. This update adds the
+  CleanOrFault/vmError bridge, the proved stop-4725 fail-closed chain, the
+  proved no-reach-200 guard contradiction, and the checked cut to PC 3542;
+  only `exitZero_reachesTransferEdge` (stop 312 / terminal exit identification)
+  remains `sorry`. No pull request opened.
