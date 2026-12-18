@@ -27,6 +27,10 @@
   balance (input offset 160) reduced by the instruction amount (input
   offset 31361) and the destination balance (input offset 10664) increased
   by that amount modulo 2^64.
+- Adds `balance_shift_core`: the arithmetic core of the H4b mutation
+  (source `pre - amount + amount = pre`; destination credit is the identity
+  when there is no u64 overflow). This is the only part of the proof that
+  does not depend on the CFG bridge.
 - Source debit is stated as an equality without modular wrap, matching the
   on-chain `amount <= balance` guard; destination credit is stated modulo
   2^64 because the bytes add without a check.
@@ -40,7 +44,8 @@
    native-SOL variants, and show the source/destination balance writes above.
    The same CFG bridge as b-037 (`exitZero_reachesTransferEdge`) is the
    starting point; the added piece is tying the success-edge path to the
-   H4b memory writes.
+   H4b memory writes. The arithmetic of that mutation is now isolated in
+   `balance_shift_core`.
 
 2. The official theorem statement is unpublished, so adapt when it opens:
    - theorem name and namespace;

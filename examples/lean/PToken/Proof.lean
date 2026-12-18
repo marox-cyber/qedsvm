@@ -40,6 +40,19 @@ abbrev field_source_balance : Nat := 160
 /-- Input offset of the destination token account's `amount` field. -/
 abbrev field_destination_balance : Nat := 10664
 
+/-- Arithmetic core of the H4b balance mutation: once the mutation runs with
+    enough source funds and no destination overflow, the source loses
+    `txAmount` and the destination gains it modulo 2^64. -/
+theorem balance_shift_core (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    srcBalance - txAmount + txAmount = srcBalance ∧
+      (dstBalance + txAmount) % 2 ^ 64 = dstBalance + txAmount := by
+  constructor
+  · omega
+  · exact Nat.mod_eq_of_lt h_noOverflow
+
+
 /-- **Bridge obligation (skeleton).** Under the Transfer, three distinct
     accounts, no-data-authority scope, every top-level run from the
     entrypoint that halts with exit code 0 writes the instruction amount
