@@ -21,6 +21,13 @@
 - Reuses `PToken.TransferSpec` (`transfer_requires`,
   `transfer_native_requires`, `transfer_zero_requires`) for the Transfer
   success-edge input facts.
+- Ports b-037's `ReachesTransferEdge` predicate and an
+  `exitZero_reachesTransferEdge` skeleton (still `sorry`) into
+  `examples/lean/PToken/Proof.lean`, so the balance proof can be split into
+  (1) reach an edge and (2) show the H4b balance writes on each edge path.
+  The intended cut is the one recorded in NOTES_b037.md: stops
+  {4825, 4832, 5250, 200, 312, 4725}, guard at PC 199 (`jeq r2, 3, 304`),
+  with the non-Transfer arms excluded by the input layout gates.
 - States the candidate theorem `transfer_debits_and_credits` (namespace
   `Examples.PTokenTransferBalanceProof`): a clean exit-0 run on a Transfer
   with three distinct accounts and a no-data authority leaves the source

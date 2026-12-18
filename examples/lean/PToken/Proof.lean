@@ -107,6 +107,35 @@ theorem balance_shift_native (srcBalance txAmount dstBalance : Nat)
       wrapAdd dstBalance txAmount = dstBalance + txAmount := by
   exact h4b_wraps_to_clean srcBalance txAmount dstBalance h_funds h_src_lt h_noOverflow
 
+/-- Reaching one of Transfer's three success edges at top level (ported from
+    b-037's `ReachesTransferEdge`). -/
+def ReachesTransferEdge (fetch : Nat → Option Insn) (s0 : State) (n : Nat) : Prop :=
+  ∃ k, k ≤ n ∧ (executeFn fetch s0 k).callStack = [] ∧
+    ((executeFn fetch s0 k).pc = 4825 ∨
+      (executeFn fetch s0 k).pc = 4832 ∨
+      (executeFn fetch s0 k).pc = 5250)
+
+/-- CFG bridge prerequisite (ported from b-037): a clean exit-0 run from the
+    entrypoint reaches one of PCs 4825 / 4832 / 5250 at top level. Still open;
+    the intended route is the PathCond cut described in NOTES_b037.md with
+    stops {4825, 4832, 5250, 200, 312, 4725}. -/
+theorem exitZero_reachesTransferEdge
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_exit : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
+    (h_account_count : inByte s0 field_account_count = 3)
+    (h_source_len : inU64 s0 field_source_data_length = 165)
+    (h_destination_dup : inByte s0 field_destination_duplicate_marker = 255)
+    (h_destination_len : inU64 s0 field_destination_data_length = 165)
+    (h_authority_dup : inByte s0 field_authority_duplicate_marker = 255)
+    (h_authority_nodata : inU64 s0 field_authority_data_length = 0)
+    (h_discriminator : inByte s0 field_instruction_discriminator = 3) :
+    ReachesTransferEdge (Runner.fetchFromArray insns) s0 n := by
+  sorry
+
 /-- **Bridge obligation (skeleton).** Under the Transfer, three distinct
     accounts, no-data-authority scope, every top-level run from the
     entrypoint that halts with exit code 0 writes the instruction amount
