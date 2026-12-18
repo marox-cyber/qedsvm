@@ -34,7 +34,8 @@ open Examples.PTokenReadableFields
     entrypoint that halts with exit code 0 reaches PC 4825, 4832 or 5250
     before it halts.
 
-    Suggested proof route at bounty opening:
+    The live-state hypotheses (`exitCode = none`, `vmError = none`) rule out an
+    already-halted initial state. Suggested proof route:
     1. Show the successful terminal is the shared exit PC 3542 with `r0 = 0`.
     2. Exclude every other Transfer-path outcome with the existing
        `ErrorTail` fail-closed facts (`error_tail_fails_closed`) and the
@@ -47,6 +48,7 @@ open Examples.PTokenReadableFields
 theorem exitZero_reachesTransferEdge
     (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
     (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
     (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
     (n : Nat)
     (h_exit : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
@@ -71,6 +73,7 @@ theorem exitZero_reachesTransferEdge
 theorem transfer_succeeds_requires
     (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
     (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
     (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
     (n : Nat)
     (h_exit : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
@@ -82,8 +85,8 @@ theorem transfer_succeeds_requires
     (h_authority_nodata : inU64 s0 field_authority_data_length = 0)
     (h_discriminator : inByte s0 field_instruction_discriminator = 3) :
     TransferSuccessRequires s0 := by
-  have h_edge := exitZero_reachesTransferEdge insns hp s0 hpc hcs h1 h10 n
-    h_exit h_account_count h_source_len h_destination_dup h_destination_len
+  have h_edge := exitZero_reachesTransferEdge insns hp s0 hpc hcs h_live_exit h_live_vm
+    h1 h10 n h_exit h_account_count h_source_len h_destination_dup h_destination_len
     h_authority_dup h_authority_nodata h_discriminator
   exact requirement_of_reachesEdge insns hp s0 hpc hcs h1 h10 n h_edge
     h_authority_nodata
