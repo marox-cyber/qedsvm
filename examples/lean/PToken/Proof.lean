@@ -1,0 +1,109 @@
+/-
+  DRAFT for bounty b-038 (not open yet; statement unpublished).
+
+  Candidate statement:
+  "p-token Transfer debits exactly the amount and credits it to the
+   destination mod 2^64."
+
+  Scope from the bounty registry:
+  * deployed p-token bytes (`ptokenInsns`, pinned `p_token.so` sha256)
+  * qedsvm sBPF semantics, top-level run from entrypoint PC 198
+  * arbitrary initial memory and CU budget
+  * Transfer instruction, 3 distinct accounts, authority has no data
+
+  What is proved now:
+  * Reuses `PToken.TransferSpec` for the Transfer success-edge input facts.
+  * States the candidate balance-shift theorem below (source debited by the
+    instruction amount, destination credited modulo 2^64) over a clean
+    exit-0 run.
+  What is a skeleton only:
+  * `exitZero_transferBalanceShift` below: connect a clean exit 0 to the
+    memory writes at the source balance (input offset 160) and destination
+    balance (input offset 10664). The gap is the same bridge as b-037
+    (`exitZero_reachesTransferEdge`), plus showing the H4b balance-mutation
+    arm is the one taken on every successful Transfer path.
+-/
+import PToken.TransferSpec
+
+namespace Examples.PTokenTransferBalanceProof
+
+open SVM.SBPF Examples.PTokenTransferSpec
+open Examples.PTokenReadableFields
+
+/-- Input offset of the Transfer instruction's `amount` u64 when the
+    authority account has no data (reused from b-037). -/
+abbrev field_instruction_amount : Nat := 31361
+
+/-- Input offset of the source token account's `amount` field. -/
+abbrev field_source_balance : Nat := 160
+
+/-- Input offset of the destination token account's `amount` field. -/
+abbrev field_destination_balance : Nat := 10664
+
+/-- **Bridge obligation (skeleton).** Under the Transfer, three distinct
+    accounts, no-data-authority scope, every top-level run from the
+    entrypoint that halts with exit code 0 writes the instruction amount
+    (input offset 31361) to the source balance (input offset 160) and to
+    the destination balance (input offset 10664, modulo 2^64).
+
+    The live-state hypotheses (`exitCode = none`, `vmError = none`) rule out
+    an already-halted initial state. Suggested proof route:
+    1. Reuse `exitZero_reachesTransferEdge` (b-037) to reach PC 4825, 4832
+       or 5250.
+    2. Show each success edge's path executes the H4b balance-mutation arm
+       (or the amount-0 / native-SOL variants) so that the source balance
+       loses `transferAmount` and the destination balance gains it.
+    3. Exclude every other outcome with the existing ErrorTail fail-closed
+       facts and per-guard enforcement lifts. -/
+theorem exitZero_transferBalanceShift
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_exit : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
+    (h_account_count : inByte s0 field_account_count = 3)
+    (h_source_len : inU64 s0 field_source_data_length = 165)
+    (h_destination_dup : inByte s0 field_destination_duplicate_marker = 255)
+    (h_destination_len : inU64 s0 field_destination_data_length = 165)
+    (h_authority_dup : inByte s0 field_authority_duplicate_marker = 255)
+    (h_authority_nodata : inU64 s0 field_authority_data_length = 0)
+    (h_discriminator : inByte s0 field_instruction_discriminator = 3) :
+    let sn := executeFn (Runner.fetchFromArray insns) s0 n
+    inU64 sn field_source_balance + inU64 s0 field_instruction_amount =
+      inU64 s0 field_source_balance ∧
+    inU64 sn field_destination_balance =
+      (inU64 s0 field_destination_balance + inU64 s0 field_instruction_amount) %
+        2 ^ 64 := by
+  sorry
+
+/-- **Main candidate theorem.** A clean exit-0 run of deployed p-token from
+    the entrypoint, on a Transfer with three distinct accounts and a
+    no-data authority, debits exactly the instruction amount from the source
+    balance and credits it to the destination balance modulo 2^64. -/
+theorem transfer_debits_and_credits
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_exit : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
+    (h_account_count : inByte s0 field_account_count = 3)
+    (h_source_len : inU64 s0 field_source_data_length = 165)
+    (h_destination_dup : inByte s0 field_destination_duplicate_marker = 255)
+    (h_destination_len : inU64 s0 field_destination_data_length = 165)
+    (h_authority_dup : inByte s0 field_authority_duplicate_marker = 255)
+    (h_authority_nodata : inU64 s0 field_authority_data_length = 0)
+    (h_discriminator : inByte s0 field_instruction_discriminator = 3) :
+    let sn := executeFn (Runner.fetchFromArray insns) s0 n
+    inU64 sn field_source_balance + inU64 s0 field_instruction_amount =
+      inU64 s0 field_source_balance ∧
+    inU64 sn field_destination_balance =
+      (inU64 s0 field_destination_balance + inU64 s0 field_instruction_amount) %
+        2 ^ 64 := by
+  have h_shift := exitZero_transferBalanceShift insns hp s0 hpc hcs h_live_exit h_live_vm
+    h1 h10 n h_exit h_account_count h_source_len h_destination_dup h_destination_len
+    h_authority_dup h_authority_nodata h_discriminator
+  exact h_shift
+
+end Examples.PTokenTransferBalanceProof
