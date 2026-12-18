@@ -28,9 +28,14 @@
   offset 31361) and the destination balance (input offset 10664) increased
   by that amount modulo 2^64.
 - Adds `balance_shift_core`: the arithmetic core of the H4b mutation
-  (source `pre - amount + amount = pre`; destination credit is the identity
-  when there is no u64 overflow). This is the only part of the proof that
-  does not depend on the CFG bridge.
+   (source `pre - amount + amount = pre`; destination credit is the identity
+   when there is no u64 overflow). This is the only part of the proof that
+   does not depend on the CFG bridge.
+- Adds `h4b_wraps_to_clean`, `h4b_balance_update`, `balance_shift_zero`,
+  and `balance_shift_native`: arithmetic helpers connecting the H4b arm's
+  wrapped writes (`wrapSub`/`wrapAdd`) to the clean subtraction/addition
+  used in the theorem conclusion, plus the zero-amount and native-SOL
+  variants. They reuse the existing `wrapSub_of_le` and `wrapAdd_of_lt`.
 - Source debit is stated as an equality without modular wrap, matching the
   on-chain `amount <= balance` guard; destination credit is stated modulo
   2^64 because the bytes add without a check.
@@ -45,7 +50,17 @@
    The same CFG bridge as b-037 (`exitZero_reachesTransferEdge`) is the
    starting point; the added piece is tying the success-edge path to the
    H4b memory writes. The arithmetic of that mutation is now isolated in
-   `balance_shift_core`.
+   `balance_shift_core`, `h4b_wraps_to_clean`, `h4b_balance_update`,
+   `balance_shift_zero`, and `balance_shift_native`.
+   Sub-steps still open:
+   - show a clean exit 0 reaches one of PCs 4825 / 4832 / 5250 (b-037 bridge);
+   - on the PC 4825 and 4832 paths, show the H4b arm (authByte != 0,
+     amount != 0, closeFlag != 1) is the one taken, so the source at input
+     offset 160 becomes `wrapSub srcBalance txAmount` and the destination at
+     offset 10664 becomes `wrapAdd dstBalance txAmount`;
+   - on the PC 5250 path, the amount is 0, so balances are unchanged;
+   - lift those wrapped writes through `h4b_balance_update` /
+     `balance_shift_zero` to the clean equalities in the conclusion.
 
 2. The official theorem statement is unpublished, so adapt when it opens:
    - theorem name and namespace;

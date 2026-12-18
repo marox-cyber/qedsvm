@@ -52,6 +52,60 @@ theorem balance_shift_core (srcBalance txAmount dstBalance : Nat)
   · omega
   · exact Nat.mod_eq_of_lt h_noOverflow
 
+/-- Bridge from the H4b arm's wrapped writes to the clean balance form. Once the
+    H4b balance-mutation arm runs, the source holds `wrapSub srcBalance txAmount`
+    and the destination holds `wrapAdd dstBalance txAmount`. Under the same
+    guards as `balance_shift_core`, those wrapped values are the plain
+    subtraction and addition. -/
+theorem h4b_wraps_to_clean (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_src_lt : srcBalance < 2 ^ 64)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    wrapSub srcBalance txAmount = srcBalance - txAmount ∧
+      wrapAdd dstBalance txAmount = dstBalance + txAmount := by
+  constructor
+  · exact wrapSub_of_le h_funds h_src_lt
+  · exact wrapAdd_of_lt h_noOverflow
+
+/-- Combined arithmetic fact for the H4b success path: the wrapped post-state
+    balances equal the clean arithmetic balances, and the clean balances satisfy
+    the b-038 conclusion's two equalities. -/
+theorem h4b_balance_update (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_src_lt : srcBalance < 2 ^ 64)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    (srcBalance - txAmount) + txAmount = srcBalance ∧
+      dstBalance + txAmount = (dstBalance + txAmount) % 2 ^ 64 ∧
+      wrapSub srcBalance txAmount = srcBalance - txAmount ∧
+      wrapAdd dstBalance txAmount = dstBalance + txAmount := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · omega
+  · symm; exact Nat.mod_eq_of_lt h_noOverflow
+  · exact wrapSub_of_le h_funds h_src_lt
+  · exact wrapAdd_of_lt h_noOverflow
+
+
+/-- Arithmetic fact for the amount-0 Transfer path (PC 5250): a zero amount
+    leaves both balances unchanged, so the b-038 conclusion holds trivially. -/
+theorem balance_shift_zero (srcBalance txAmount dstBalance : Nat)
+    (h_zero : txAmount = 0) (h_dst_lt : dstBalance < 2 ^ 64) :
+    srcBalance - txAmount = srcBalance ∧
+      (dstBalance + txAmount) % 2 ^ 64 = dstBalance := by
+  subst h_zero
+  constructor
+  · omega
+  · simp [Nat.mod_eq_of_lt h_dst_lt]
+
+/-- Arithmetic fact for the native-SOL Transfer path (PC 4832): the same
+    wrapped-to-clean conclusion as `h4b_wraps_to_clean`, since the H4b arm
+    is still the balance-mutation step on that path. -/
+theorem balance_shift_native (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_src_lt : srcBalance < 2 ^ 64)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    wrapSub srcBalance txAmount = srcBalance - txAmount ∧
+      wrapAdd dstBalance txAmount = dstBalance + txAmount := by
+  exact h4b_wraps_to_clean srcBalance txAmount dstBalance h_funds h_src_lt h_noOverflow
 
 /-- **Bridge obligation (skeleton).** Under the Transfer, three distinct
     accounts, no-data-authority scope, every top-level run from the
