@@ -1,1 +1,21 @@
-PLACEHOLDER
+it modulo 2^64. -/
+theorem balance_shift_core (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    srcBalance - txAmount + txAmount = srcBalance ∧
+      (dstBalance + txAmount) % 2 ^ 64 = dstBalance + txAmount := by
+  constructor
+  · omega
+  · exact Nat.mod_eq_of_lt h_noOverflow
+
+/-- Bridge from the H4b arm's wrapped writes to the clean balance form. Once the
+    H4b balance-mutation arm runs, the source holds `wrapSub srcBalance txAmount`
+    and the destination holds `wrapAdd dstBalance txAmount`. Under the same
+    guards as `balance_shift_core`, those wrapped values are the plain
+    subtraction and addition. -/
+theorem h4b_wraps_to_clean (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_src_lt : srcBalance < 2 ^ 64)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    wrapSub srcBalance txAmount = srcBalance - txAmount ∧
+      wrapAdd dstBalance txAmount = dstBa
