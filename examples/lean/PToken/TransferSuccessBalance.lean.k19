@@ -1,0 +1,21 @@
+rfl, rfl, rfl⟩ := h
+        exact allowance_of_passed_post_5218 _ m s0 hsound hchk5218 j k post5250_5216 hpost
+          (by decide)
+      rcases List.mem_cons.mp hmem with h | hmem
+      · obtain ⟨rfl, rfl, rfl⟩ := h
+        exact False.elim (false_of_passed_pre_owner _ m s0 hsound hchkOwner h_not_owner j
+          pre5250_5715 hpre (by decide))
+      · simp only [List.mem_singleton] at hmem
+        obtain ⟨rfl, rfl, rfl⟩ := hmem
+        exact allowance_of_passed_post_5218 _ m s0 hsound hchk5218 j k post5250_6233 hpost
+          (by decide)
+  exact hle
+
+/-- From a reached Transfer success edge and a no-data authority, the full
+    owner-or-delegate-within-allowance requirement holds. -/
+theorem requirement_of_reachesEdge
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_edge : ReachesTransferEdge (Runner.fetchFromArray insns) 
