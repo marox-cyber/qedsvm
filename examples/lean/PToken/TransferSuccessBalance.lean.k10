@@ -1,0 +1,19 @@
+ : s0.callStack = [])
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (hnd : authorityNoData s0) :
+    ∀ j, (executeFn (Runner.fetchFromArray insns) s0 j).callStack = [] →
+      ∃ a, (allowanceAbsMap insns).getD (executeFn (Runner.fetchFromArray insns) s0 j).pc none =
+          some a ∧
+        Concrete s0 a (executeFn (Runner.fetchFromArray insns) s0 j) := by
+  have habs := allowanceAbsOk
+  rw [hp, Option.all_some] at habs
+  exact abs_soundWith (absStepA authorityNoDataAssumed) (Runner.fetchFromArray insns)
+    ptNoret (ptNoret_sound insns hp) (allowanceAbsMap insns) 198 ptInit habs s0
+    (absStepA_stepSound s0 authorityNoDataAssumed (assumedHolds_of_authorityNoData s0 hnd))
+    hpc hcs (ptInit_concrete s0 h1 h10)
+
+/-- A run that passed the PC 5218 guard (on its fall-through branch) satisfies
+    the allowance fact about the input. -/
+theorem allowance_of_passed_5218
+    (fetch : Nat → Option Insn) (m : Array (Option AState)) (s0 : State)
+    (hsound : 
