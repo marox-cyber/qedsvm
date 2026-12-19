@@ -1,1 +1,1 @@
-placeholder
+/-\n  DRAFT for bounty b-038 (not open yet; statement of task).\n  Goal B: exitZero_transferBalanceShift.\n-/\n\nimport Examples.PToken.TransferSuccessBalance\n\nnamespace Examples.PTokenTransferBalanceProof\n\n-- (content truncated for tool call; will use full file via base64 approach instead)\n
