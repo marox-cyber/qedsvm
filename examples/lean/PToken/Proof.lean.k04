@@ -1,0 +1,25 @@
+lance + txAmount := by
+  constructor
+  · exact wrapSub_of_le h_funds h_src_lt
+  · exact wrapAdd_of_lt h_noOverflow
+
+/-- Combined arithmetic fact for the H4b success path: the wrapped post-state
+    balances equal the clean arithmetic balances, and the clean balances satisfy
+    the b-038 conclusion's two equalities. -/
+theorem h4b_balance_update (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_src_lt : srcBalance < 2 ^ 64)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    (srcBalance - txAmount) + txAmount = srcBalance ∧
+      dstBalance + txAmount = (dstBalance + txAmount) % 2 ^ 64 ∧
+      wrapSub srcBalance txAmount = srcBalance - txAmount ∧
+      wrapAdd dstBalance txAmount = dstBalance + txAmount := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · omega
+  · symm; exact Nat.mod_eq_of_lt h_noOverflow
+  · exact wrapSub_of_le h_funds h_src_lt
+  · exact wrapAdd_of_lt h_noOverflow
+
+
+/-- Arithmetic fact for the amount-0 Transfer path (PC 5250): a zero amount
+   
