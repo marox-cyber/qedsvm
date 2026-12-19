@@ -1,0 +1,21 @@
+∀ j, (executeFn fetch s0 j).callStack = [] →
+      ∃ a, m.getD (executeFn fetch s0 j).pc none = some a ∧
+        Concrete s0 a (executeFn fetch s0 j))
+    (hchk : iguardCheck m ig5218 = true)
+    (N : Nat) (hpass : PassedGuards fetch s0 N [g5218]) :
+    transferAmount s0 ≤ delegatedAmount s0 := by
+  have hholds := input_guards_of fetch m s0 hsound N [ig5218]
+    (by simpa [ig5218] using hpass) (by simpa using hchk)
+  have hh := hholds ig5218 (by simp [ig5218])
+  unfold IGuard.holds at hh
+  simp [ig5218, g5218, Insn.jumpOps?, jumpCond, AVal.val] at hh
+  exact hh
+
+/-- A run that passed the four owner-key guards on an owner route satisfies
+    owner key equality for the input. -/
+theorem ownerKey_of_passed_owner
+    (fetch : Nat → Option Insn) (m : Array (Option AState)) (s0 : State)
+    (hsound : ∀ j, (executeFn fetch s0 j).callStack = [] →
+      ∃ a, m.getD (executeFn fetch s0 j).pc none = some a ∧
+        Concrete s0 a (executeFn fetch s0 j))
+    (hchk : ownerWordIGuards.all (iguardChe
