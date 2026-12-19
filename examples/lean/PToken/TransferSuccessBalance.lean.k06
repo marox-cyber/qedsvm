@@ -1,0 +1,21 @@
+])
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (hend : (executeFn (Runner.fetchFromArray insns) s0 n).callStack = [] ∧
+      (executeFn (Runner.fetchFromArray insns) s0 n).pc = 4832)
+    (hnd : authorityNoData s0) :
+    SignedAuthority s0 := by
+  have h := transfer_native_requires insns hp s0 hpc hcs h1 h10 n hend
+  exact signedAuthority_of_TransferAuthority s0 h.2.1 hnd
+
+/-- Edge 5250 (Transfer of 0): signed owner or signed delegate. -/
+theorem signedAuthority_of_edge_5250
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (hend : (executeFn (Runner.fetchFromArray insns) s0 n).callStack = [] ∧
+      (executeFn (Runner.fetchFromArray insns) s0 n).pc = 5250)
+    (hnd : authorityNoData s0) :
+    SignedAuthority s0 := by
+  have h := transfer_zero_requires insns hp s0 hpc hcs h1 h10
