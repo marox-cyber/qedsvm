@@ -1,0 +1,18 @@
+rule out
+    an already-halted initial state. Suggested proof route:
+    1. Reuse `exitZero_reachesTransferEdge` (b-037) to reach PC 4825, 4832
+       or 5250.
+    2. Show each success edge's path executes the H4b balance-mutation arm
+       (or the amount-0 / native-SOL variants) so that the source balance
+       loses `transferAmount` and the destination balance gains it.
+    3. Exclude every other outcome with the existing ErrorTail fail-closed
+       facts and per-guard enforcement lifts. -/
+theorem exitZero_transferBalanceShift
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_exit : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
+    (h_account_count : inU64 s0 field_account_count = 3)
+    (h_source_state : inByte s0 field_source

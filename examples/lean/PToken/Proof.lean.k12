@@ -1,0 +1,17 @@
+th three distinct accounts and a
+    no-data authority, debits exactly the instruction amount from the source
+    balance and credits it to the destination balance modulo 2^64. -/
+theorem transfer_debits_and_credits
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_exit : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
+    (h_account_count : inU64 s0 field_account_count = 3)
+    (h_source_state : inByte s0 field_source_state = 1)
+    (h_source_len : inU64 s0 field_source_data_length = 165)
+    (h_destination_dup : inByte s0 field_destination_duplicate_marker = 255)
+    (h_destination_state : inByte s0 field_destination_state = 1)
+    (h_destination_len : inU64 s0 field_destination_data_length = 165)
+    (h_authority_dup : inByte s0 fie
