@@ -1,0 +1,19 @@
+_state = 1)
+    (h_source_len : inU64 s0 field_source_data_length = 165)
+    (h_destination_dup : inByte s0 field_destination_duplicate_marker = 255)
+    (h_destination_state : inByte s0 field_destination_state = 1)
+    (h_destination_len : inU64 s0 field_destination_data_length = 165)
+    (h_authority_dup : inByte s0 field_authority_duplicate_marker = 255)
+    (h_authority_nodata : inU64 s0 field_authority_data_length = 0)
+    (h_instruction_length : inU64 s0 field_instruction_length = 9)
+    (h_discriminator : inByte s0 field_instruction_discriminator = 3) :
+    let sn := executeFn (Runner.fetchFromArray insns) s0 n
+    inU64 sn field_source_balance + inU64 s0 field_instruction_amount =
+      inU64 s0 field_source_balance ∧
+    inU64 sn field_destination_balance =
+      (inU64 s0 field_destination_balance + inU64 s0 field_instruction_amount) %
+        2 ^ 64 := by
+  sorry
+
+/-- **Main candidate theorem.** A clean exit-0 run of deployed p-token from
+    the entrypoint, on a Transfer wi
