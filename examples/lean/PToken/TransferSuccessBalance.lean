@@ -1,1 +1,1 @@
-<°s‹D
+TEST_CONTENT
