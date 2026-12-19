@@ -1,0 +1,25 @@
+/-
+  Supporting lemmas for bounty b-037:
+  "p-token Transfer succeeds only if the owner, or a delegate within its
+   allowance, signed".
+
+  The existing edge theorems in `PToken.TransferSpec` start from a run that
+  already reaches one of the three Transfer success edges (PC 4825, 4832,
+  5250). This module combines them into one statement over "any Transfer
+  success edge", and eliminates the `m = 0` multisig disjunct when the
+  authority account has no data.
+
+  The allowance extraction `allowance_of_delegate_edge` is proved here: under
+  the no-data-authority assumption, a checked abstract interpretation pins the
+  PC 5218 comparison to input offsets 217 and 31361.
+
+  Still open in this draft (see `PToken.Proof`):
+  * `exitZero_reachesTransferEdge`: a clean exit 0 from PC 198 must reach a
+    Transfer success edge under the bounty scope.
+-/
+import PToken.TransferSpec
+
+namespace Examples.PTokenTransferSuccessBalance
+
+open SVM.SBPF Examples.PTokenTransferSpec Examples.PTokenErrorTail
+o

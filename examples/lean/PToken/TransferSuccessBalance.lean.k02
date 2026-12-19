@@ -1,0 +1,25 @@
+pen Examples.PTokenSuccessPaths Examples.PTokenReadableFields
+
+/-- Input offset of the source account's `delegated_amount` field
+    (`source` data starts at 96; token-account offset 121). -/
+abbrev field_source_delegated_amount : Nat := 217
+
+/-- Input offset of the instruction discriminator when the authority account
+    has no data. -/
+abbrev field_instruction_discriminator : Nat := 31360
+
+/-- Input offset of the `amount` u64 when the authority account has no data. -/
+abbrev field_instruction_amount : Nat := 31361
+
+/-- The authority account carries no data, so in particular it is not a
+    355-byte multisig. -/
+def authorityNoData (s0 : State) : Prop :=
+  inU64 s0 field_authority_data_length = 0
+
+/-- The source account's `delegated_amount` field. -/
+abbrev delegatedAmount (s0 : State) : Nat :=
+  inU64 s0 field_source_delegated_amount
+
+/-- The Transfer instruction's `amount` field (valid when the authority has no
+    data, so instruction data starts at input offset 31360). -/
+abbrev t
