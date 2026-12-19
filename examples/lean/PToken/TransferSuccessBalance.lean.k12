@@ -1,0 +1,20 @@
+ck m) = true)
+    (N : Nat) (hpass : PassedGuards fetch s0 N (ownerWordIGuards.map (·.g))) :
+    keyEq s0 field_source_owner field_authority_key := by
+  have hholds := input_guards_of fetch m s0 hsound N ownerWordIGuards hpass hchk
+  have h1 := hholds ig4459 (by simp [ownerWordIGuards])
+  have h2 := hholds ig4462 (by simp [ownerWordIGuards])
+  have h3 := hholds ig4465 (by simp [ownerWordIGuards])
+  have h4 := hholds ig4468 (by simp [ownerWordIGuards])
+  unfold IGuard.holds at h1 h2 h3 h4
+  simp [ig4459, ig4462, ig4465, ig4468, Insn.jumpOps?, jumpCond, AVal.val,
+    field_source_owner, field_authority_key] at h1 h2 h3 h4
+  exact ⟨h1, h2, h3, h4⟩
+
+/-- From a delegate-route post guard list containing PC 5218, get the
+    non-strict allowance inequality. -/
+theorem allowance_of_passed_post_5218
+    (fetch : Nat → Option Insn) (m : Array (Option AState)) (s0 : State)
+    (hsound : ∀ j, (executeFn fetch s0 j).callStack = [] →
+      ∃ a, m.getD (executeFn fetch s0 j).pc none = some a ∧
+      
