@@ -1,4 +1,5 @@
 import PToken.TransferSuccessBalance
+import PToken.ProofErrorTail
 
 namespace Examples.PTokenTransferProof
 
@@ -839,93 +840,6 @@ theorem exists_exit_of_clean_exit_zero (fetch : Nat → Option Insn) :
               simp [chargeCu, step, hcs0, hf]
             · rw [hfin_step]
               simp [chargeCu, step, hcs0]
-
-
-/-! ### Stop 4725: the "not authorized / insufficient allowance" path never halts cleanly -/
-
-/-- Static check: from PC 4725, no `.exit` instruction is reachable. -/
-private theorem pc4725_no_exit_check :
-    ptokenInsns.all (fun insns =>
-      let f := Runner.fetchFromArray insns
-      let R := reachAvoid f ptNoret insns.size 4725 (fun _ => false)
-      closedCheck f ptNoret R (fun _ => false) &&
-      R.getD 4725 false &&
-      (List.range insns.size).all fun p =>
-        !(R.getD p false) || match f p with | some .exit => false | _ => true) = true := by
-  native_decide
-
-/-- From PC 4725, no top-level run produces a clean exit 0. -/
-theorem ptoken_4725_no_clean_exit_zero (insns : Array Insn) (hp : ptokenInsns = some insns) (sj : State)
-    (h4725 : sj.pc = 4725) (hcsj : sj.callStack = []) (h0j : sj.exitCode = none)
-    (n : Nat) (hexit_j : (executeFn (Runner.fetchFromArray insns) sj n).exitCode = some 0)
-    (hvm_j : (executeFn (Runner.fetchFromArray insns) sj n).vmError = none) : False := by
-  let f := Runner.fetchFromArray insns
-  have hvm_sj : sj.vmError = none := by
-    by_contra hne
-    have hsome : Exists fun e => sj.vmError = some e := by
-      cases hv : sj.vmError with
-      | none => exact absurd hv hne
-      | some e => exact ⟨e, rfl⟩
-    obtain ⟨e, he⟩ := hsome
-    have hmono : (executeFn f sj n).vmError ≠ none := by
-      induction n generalizing sj with
-      | zero => simp [executeFn]; rw [he]; exact Option.some_ne_none _
-      | succ n ih =>
-        cases hec : sj.exitCode with
-        | some c =>
-          simp [executeFn, hec]
-          rw [he]; exact Option.some_ne_none _
-        | none =>
-          by_cases hb : sj.cuConsumed ≥ sj.cuBudget
-          · simp [executeFn, hec, hb]
-            rw [he]; exact Option.some_ne_none _
-          · cases hf : f sj.pc with
-            | none =>
-              simp [executeFn, hec, hb, hf]
-              exact Option.some_ne_none _
-            | some insn =>
-              by_cases hch : chargeExceeds insn sj = true
-              · simp [executeFn, hec, hb, hf, hch]
-                exact Option.some_ne_none _
-              · have hch' : chargeExceeds insn sj = false := by simpa using hch
-                simp [executeFn, hec, hb, hf, hch']
-                exact ih (chargeCu (step insn sj))
-    exact absurd hvm_j (by rw [hmono]; exact Option.ne_none_iff_isSome.mpr (by simp))
-  have hexit_insn := exists_exit_of_clean_exit_zero f n sj hvm_sj h0j hexit_j
-  obtain ⟨insn, hf_exit, hi_exit, hcs_final⟩ := hexit_insn
-  let R := reachAvoid f ptNoret insns.size 4725 (fun _ => false)
-  have hR0 : R.getD sj.pc false = true := by
-    rw [h4725]
-    have h := pc4725_no_exit_check
-    rw [hp, Option.all_some] at h
-    simp only [Bool.and_eq_true] at h
-    exact h.2.1
-  have hcc : closedCheck f ptNoret R (fun _ => false) = true := by
-    have h := pc4725_no_exit_check
-    rw [hp, Option.all_some] at h
-    simp only [Bool.and_eq_true] at h
-    exact h.1
-  have hRn : R.getD (executeFn f sj n).pc false = true := by
-    apply never_leaves f ptNoret (ptNoret_sound insns hp) (fun pc => R.getD pc false) hcc
-      sj hR0 hcsj n hcs_final
-  have hp_lt : (executeFn f sj n).pc < insns.size := by
-    by_cases hlt : (executeFn f sj n).pc < insns.size
-    · exact hlt
-    · exfalso
-      have hnone : f (executeFn f sj n).pc = none := by
-        change (if h : (executeFn f sj n).pc < insns.size then
-          some (insns[(executeFn f sj n).pc]'h) else none) = none
-        rw [dif_neg hlt]
-      rw [hnone] at hf_exit
-      cases hf_exit
-  have hcheck := pc4725_no_exit_check
-  rw [hp, Option.all_some] at hcheck
-  simp only [Bool.and_eq_true] at hcheck
-  have hmem := List.mem_range.mpr hp_lt
-  have hcond := List.all_eq_true.mp hcheck.2.2 (executeFn f sj n).pc hmem
-  simp only [hRn, Bool.not_true, Bool.false_or] at hcond
-  rw [hf_exit, hi_exit] at hcond
-  cases hcond
 
 
 end Examples.PTokenTransferProof
