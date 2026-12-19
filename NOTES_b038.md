@@ -49,15 +49,25 @@
 
 ## Open lemmas / what depends on the unpublished statement
 
-1. `exitZero_transferBalanceShift`
+1. `exitZero_reachesTransferEdge`
    (`examples/lean/PToken/Proof.lean`): `sorry`.
-   Exact remaining work: connect a clean exit 0 to the H4b balance-mutation
-   arm on every successful Transfer path, including the amount-0 and
-   native-SOL variants, and show the source/destination balance writes above.
-   The same CFG bridge as b-037 (`exitZero_reachesTransferEdge`) is the
-   starting point; the added piece is tying the success-edge path to the
-   H4b memory writes. The arithmetic of that mutation is now isolated in
-   `balance_shift_core`, `h4b_wraps_to_clean`, `h4b_balance_update`,
+   The strengthened input hypotheses (full 64-bit account count, source and
+   destination state bytes, instruction length) are now ported from b-037.
+   The proof body itself could not be ported into b-038 without importing
+   `PToken.TransferSuccess` (the cut facts `no_reach_312` depend on
+   `allowanceAbsMap`), which b-038 must not import. The reachability bridge
+   therefore remains open; the intended route is the same as b-037's
+   `ProofCut.lean` plus the H4b tie below.
+2. `exitZero_transferBalanceShift`
+   (`examples/lean/PToken/Proof.lean`): `sorry`.
+   Exact remaining work: tie each success-edge path (PC 4825 / 4832 / 5250)
+   to the H4b balance-mutation arm and show the source balance loses
+   `txAmount` and the destination gains it (mod 2^64), including the
+   amount-0 and native-SOL variants. The reachability half is done; the
+   remaining piece is a refinement from the VM-level edge path to the H4b
+   memory writes (H4b spec + RefinesTransfer/FullHappyPath). The arithmetic
+   of that mutation is isolated in `balance_shift_core`, `h4b_wraps_to_clean`,
+   `h4b_balance_update`,
    `balance_shift_zero`, and `balance_shift_native`.
    Sub-steps still open:
    - show a clean exit 0 reaches one of PCs 4825 / 4832 / 5250 (b-037 bridge);
