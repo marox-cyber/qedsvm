@@ -1,1 +1,26 @@
-PLACEHOLDER
+sferEdge`), plus showing the H4b balance-mutation
+    arm is the one taken on every successful Transfer path.
+-/
+import PToken.TransferSpec
+import PToken.ProofCut
+
+namespace Examples.PTokenTransferBalanceProof
+
+open SVM.SBPF Examples.PTokenTransferSpec Examples.PTokenErrorTail Examples.PTokenErrorConvert
+open Examples.PTokenReadableFields
+open Examples.PTokenSuccessPaths
+open Examples.PTokenTransferProof
+
+/-- Input offset of the Transfer instruction's `amount` u64 when the
+    authority account has no data (reused from b-037). -/
+abbrev field_instruction_amount : Nat := 31361
+
+/-- Input offset of the source token account's `amount` field. -/
+abbrev field_source_balance : Nat := 160
+
+/-- Input offset of the destination token account's `amount` field. -/
+abbrev field_destination_balance : Nat := 10664
+
+/-- Arithmetic core of the H4b balance mutation: once the mutation runs with
+    enough source funds and no destination overflow, the source loses
+    `txAmount` and the destination gains 
