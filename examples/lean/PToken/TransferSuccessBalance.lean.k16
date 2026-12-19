@@ -1,0 +1,20 @@
+n ⟨rfl, rfl, rfl⟩ := h
+        exact allowance_of_passed_post_5218 _ m s0 hsound hchk5218 j k post4825_5216 hpost
+          (by decide)
+      rcases List.mem_cons.mp hmem with h | hmem
+      · obtain ⟨rfl, rfl, rfl⟩ := h
+        exact False.elim (false_of_passed_pre_owner _ m s0 hsound hchkOwner h_not_owner j
+          pre4825_5715 hpre (by decide))
+      · simp only [List.mem_singleton] at hmem
+        obtain ⟨rfl, rfl, rfl⟩ := hmem
+        exact allowance_of_passed_post_5218 _ m s0 hsound hchk5218 j k post4825_6233 hpost
+          (by decide)
+    · obtain ⟨-, c, pre, post, hmem, j, hj, hcsj, h0j, hpcj, hpre, hpost⟩ :=
+        path4832 insns hp s0 hpc hcs k ⟨hcsk, h4832⟩
+      simp only [routes4832] at hmem
+      rcases List.mem_cons.mp hmem with h | hmem
+      · obtain ⟨rfl, rfl, rfl⟩ := h
+        exact False.elim (false_of_passed_pre_owner _ m s0 hsound hchkOwner h_not_owner j
+          pre4832_4816 hpre (by decide))
+      rcases List.mem_cons.mp hmem with h | hmem
+      · obtain ⟨r
