@@ -1,0 +1,21 @@
+n_exit, hf_exit, hi_exit, hcs_final⟩ :=
+    exists_exit_of_clean_exit_zero f n s0 h_live_vm h_live_exit h_exit
+  have hpc_final : (executeFn f s0 n).pc = 3542 :=
+    top_level_exit_pc_3542 insns hp s0 hpc hcs n hcs_final
+      ⟨insn_exit, hf_exit, hi_exit⟩
+  obtain ⟨j, hj, hcsj, hpcj, h0j, hcont⟩ :=
+    reaches3542_visits_cut insns hp s0 hpc hcs n ⟨hcs_final, hpc_final⟩
+  let sj := executeFn f s0 j
+  have hmem : sj.pc = 4825 ∨ sj.pc = 4832 ∨ sj.pc = 5250 ∨
+      sj.pc = 200 ∨ sj.pc = 312 ∨ sj.pc = 4725 := by
+    simpa [sj, cutStops] using hpcj
+  have hcont' : executeFn (Runner.fetchFromArray insns) s0 n =
+      executeFn (Runner.fetchFromArray insns) sj (n - j) := by
+    simpa [sj, f] using hcont
+  rcases hmem with h4825 | h4832 | h5250 | h200 | h312 | h4725
+  · exact ⟨j, hj, hcsj, Or.inl h4825⟩
+  · exact ⟨j, hj, hcsj, Or.inr (Or.inl h4832)⟩
+  · exact ⟨j, hj, hcsj, Or.inr (Or.inr h5250)⟩
+  · exfalso
+    exact no_reach_200 insns hp s0 hpc hcs h1 h10 h_account_count j ⟨hcsj, h200⟩
+  · ex

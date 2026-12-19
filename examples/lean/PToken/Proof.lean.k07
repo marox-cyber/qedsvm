@@ -1,0 +1,18 @@
+r.fetchFromArray insns) s0 n).exitCode = some 0)
+    (h_account_count : inU64 s0 field_account_count = 3)
+    (h_source_state : inByte s0 field_source_state = 1)
+    (h_source_len : inU64 s0 field_source_data_length = 165)
+    (h_destination_dup : inByte s0 field_destination_duplicate_marker = 255)
+    (h_destination_state : inByte s0 field_destination_state = 1)
+    (h_destination_len : inU64 s0 field_destination_data_length = 165)
+    (h_authority_dup : inByte s0 field_authority_duplicate_marker = 255)
+    (h_authority_nodata : inU64 s0 field_authority_data_length = 0)
+    (h_instruction_length : inU64 s0 field_instruction_length = 9)
+    (h_discriminator : inByte s0 field_instruction_discriminator = 3) :
+    ReachesTransferEdge (Runner.fetchFromArray insns) s0 n := by
+  have _ := h_source_state
+  have _ := h_destination_state
+  let f := Runner.fetchFromArray insns
+  have hvm_final : (executeFn f s0 n).vmError = none :=
+    executeFn_vmError_none f s0 n h_live_vm h_exit
+  obtain ⟨ins
