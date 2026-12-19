@@ -1,0 +1,15 @@
+s0 n)
+    (hnd : authorityNoData s0) :
+    TransferSuccessRequires s0 := by
+  have hs := signedAuthority_of_reachesEdge insns hp s0 hpc hcs h1 h10 n h_edge hnd
+  by_cases hown : keyEq s0 field_source_owner field_authority_key
+  · rcases hs with h | h
+    · exact Or.inl ⟨hown, h.2⟩
+    · exact Or.inl ⟨hown, h.2.2⟩
+  · rcases hs with h | h
+    · exact absurd h.1 hown
+    · exact Or.inr ⟨h.1, h.2.1, h.2.2,
+        allowance_of_delegate_edge insns hp s0 hpc hcs h1 h10 n h_edge hnd hown
+          ⟨h.1, h.2.1⟩⟩
+
+end Examples.PTokenTransferSuccessBalance
