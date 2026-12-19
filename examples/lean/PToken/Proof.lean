@@ -32,6 +32,7 @@ open SVM.SBPF Examples.PTokenTransferSpec Examples.PTokenErrorTail Examples.PTok
 open Examples.PTokenReadableFields
 open Examples.PTokenSuccessPaths
 open Examples.PTokenTransferProof
+open Examples.PTokenTransferSuccessBalance
 
 /-- Input offset of the Transfer instruction's `amount` u64 when the
     authority account has no data (reused from b-037). -/

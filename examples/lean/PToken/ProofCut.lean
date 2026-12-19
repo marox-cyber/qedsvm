@@ -6,6 +6,9 @@ open SVM.SBPF Examples.PTokenErrorTail Examples.PTokenErrorConvert Examples.PTok
 open Examples.PTokenReadableFields
 open Examples.PTokenSuccessPaths
 
+/-- Input offset of the instruction data length field (u64). -/
+abbrev field_instruction_length : Nat := 31352
+
 theorem inByte_eq_inU64_mod (s0 : State) (off : Nat) :
     inByte s0 off = inU64 s0 off % 256 := by
   simp only [inByte, inU64, Memory.readByWidth, Memory.readU8, Memory.readU64]
@@ -805,7 +808,7 @@ theorem exists_exit_of_clean_exit_zero (fetch : Nat → Option Insn) :
           have hvm_step : (executeFn fetch s (n + 1)).vmError = none :=
             executeFn_vmError_none fetch s (n + 1) hv hfin_orig
           have hu_vm : (chargeCu (step insn s)).vmError = none := by
-         rw [hfin_step] at hvm_step
+            rw [hfin_step] at hvm_step
             exact hvm_step
           have hstep_exit : (step insn s).exitCode = some c := by
             simpa [chargeCu] using hu

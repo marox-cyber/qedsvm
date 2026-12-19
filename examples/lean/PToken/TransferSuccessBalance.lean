@@ -137,32 +137,79 @@ theorem signedAuthority_of_edge_5250
   have h := transfer_zero_requires insns hp s0 hpc hcs h1 h10 n hend
   exact signedAuthority_of_TransferAuthority s0 h.2.1 hnd
 
-/-- The run reaches one of Transfer's three success edges at top level. -/
-theorem transfer_success_reaches_edge
-    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
-    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
-    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
-    (n : Nat)
-    (hend : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0) :
-    ReachesTransferEdge (Runner.fetchFromArray insns) s0 n := by
-  sorry
+/-- The single assumed input word: the authority account data length is 0. -/
+def authorityNoDataAssumed : Assumed :=
+  [(field_authority_data_length, .dword, 0)]
 
-/-- Any successful Transfer requires a signed authority (no multisig). -/
-theorem transfer_success_requires_signed_authority
-    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
-    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+theorem assumedHolds_of_authorityNoData (s0 : State) (hnd : authorityNoData s0) :
+    AssumedHolds s0 authorityNoDataAssumed := by
+  intro x hx
+  simp only [authorityNoDataAssumed, List.mem_singleton] at hx
+  subst hx
+  exact hnd
+
+/-- Abstract map refined with the no-data-authority assumption. -/
+def allowanceAbsMap (insns : Array Insn) : Array (Option AState) :=
+  absMapWith (absStepA authorityNoDataAssumed)
+    (Runner.fetchFromArray insns) ptNoret insns.size 198 ptInit
+
+theorem allowanceAbsOk :
+    ptokenInsns.all (fun insns =>
+      absCheckWith (absStepA authorityNoDataAssumed)
+        (Runner.fetchFromArray insns) ptNoret (allowanceAbsMap insns) 198 ptInit) = true := by
+  native_decide
+
+/-- Guard at PC 5218: `jlt r4, r2, 4725`, with `r4` pinned to the source's
+    delegated amount and `r2` pinned to the instruction amount. -/
+def g5218 : Guard :=
+  { pc := 5218, insn := .jlt .r4 (.reg .r2) 4725, onSucc := 5219 }
+
+def ig5218 : IGuard :=
+  ⟨g5218, .inLoad .dword field_source_delegated_amount,
+    .inLoad .dword field_instruction_amount⟩
+
+/-- The four owner-key comparison guards passed on the two owner routes. -/
+def ig4459 : IGuard :=
+  ⟨{ pc := 4459, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4460 },
+    .inLoad .dword field_source_owner, .inLoad .dword field_authority_key⟩
+
+def ig4462 : IGuard :=
+  ⟨{ pc := 4462, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4463 },
+    .inLoad .dword (field_source_owner + 8), .inLoad .dword (field_authority_key + 8)⟩
+
+def ig4465 : IGuard :=
+  ⟨{ pc := 4465, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4466 },
+    .inLoad .dword (field_source_owner + 16), .inLoad .dword (field_authority_key + 16)⟩
+
+def ig4468 : IGuard :=
+  ⟨{ pc := 4468, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4469 },
+    .inLoad .dword (field_source_owner + 24), .inLoad .dword (field_authority_key + 24)⟩
+
+def ownerWordIGuards : List IGuard := [ig4459, ig4462, ig4465, ig4468]
+
+theorem allowance5218Ok :
+    ptokenInsns.all (fun insns => iguardCheck (allowanceAbsMap insns) ig5218) = true := by
+  native_decide
+
+theorem allowanceOwnerOk :
+    ptokenInsns.all (fun insns =>
+      ownerWordIGuards.all (iguardCheck (allowanceAbsMap insns))) = true := by
+  native_decide
+
+/-- Concrete-state soundness of the refined map. -/
+theorem allowance_sound (insns : Array Insn) (hp : ptokenInsns = some insns)
+    (s0 : State) (hpc : s0.pc = 198) (hcs : s0.callStack = [])
     (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
-    (n : Nat)
-    (hend : (executeFn (Runner.fetchFromArray insns) s0 n).exitCode = some 0)
     (hnd : authorityNoData s0) :
-    SignedAuthority s0 := by
-  obtain ⟨k, hk, hcsk, hedge⟩ := transfer_success_reaches_edge insns hp s0 hpc hcs h1 h10 n hend
-  rcases hedge with h4825 | h4832 | h5250
-  · exact signedAuthority_of_edge_4825 insns hp s0 hpc hcs h1 h10 k
-      ⟨by simpa using hcsk, h4825⟩ hnd
-  · exact signedAuthority_of_edge_4832 insns hp s0 hpc hcs h1 h10 k
-      ⟨by simpa using hcsk, h4832⟩ hnd
-  · exact signedAuthority_of_edge_5250 insns hp s0 hpc hcs h1 h10 k
-      ⟨by simpa using hcsk, h5250⟩ hnd
+    ∀ j, (executeFn (Runner.fetchFromArray insns) s0 j).callStack = [] →
+      ∃ a, (allowanceAbsMap insns).getD (executeFn (Runner.fetchFromArray insns) s0 j).pc none =
+          some a ∧
+        Concrete s0 a (executeFn (Runner.fetchFromArray insns) s0 j) := by
+  have habs := allowanceAbsOk
+  rw [hp, Option.all_some] at habs
+  exact abs_soundWith (absStepA authorityNoDataAssumed) (Runner.fetchFromArray insns)
+    ptNoret (ptNoret_sound insns hp) (allowanceAbsMap insns) 198 ptInit habs s0
+    (absStepA_stepSound s0 authorityNoDataAssumed (assumedHolds_of_authorityNoData s0 hnd))
+    hpc hcs (ptInit_concrete s0 h1 h10)
 
 end Examples.PTokenTransferSuccessBalance
