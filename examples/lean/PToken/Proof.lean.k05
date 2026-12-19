@@ -1,0 +1,22 @@
+ leaves both balances unchanged, so the b-038 conclusion holds trivially. -/
+theorem balance_shift_zero (srcBalance txAmount dstBalance : Nat)
+    (h_zero : txAmount = 0) (h_dst_lt : dstBalance < 2 ^ 64) :
+    srcBalance - txAmount = srcBalance ∧
+      (dstBalance + txAmount) % 2 ^ 64 = dstBalance := by
+  subst h_zero
+  constructor
+  · omega
+  · simp [Nat.mod_eq_of_lt h_dst_lt]
+
+/-- Arithmetic fact for the native-SOL Transfer path (PC 4832): the same
+    wrapped-to-clean conclusion as `h4b_wraps_to_clean`, since the H4b arm
+    is still the balance-mutation step on that path. -/
+theorem balance_shift_native (srcBalance txAmount dstBalance : Nat)
+    (h_funds : txAmount ≤ srcBalance)
+    (h_src_lt : srcBalance < 2 ^ 64)
+    (h_noOverflow : dstBalance + txAmount < 2 ^ 64) :
+    wrapSub srcBalance txAmount = srcBalance - txAmount ∧
+      wrapAdd dstBalance txAmount = dstBalance + txAmount := by
+  exact h4b_wraps_to_clean srcBalance txAmount dstBalance h_funds h_src_lt h_noOverflow
+
+/-- Re

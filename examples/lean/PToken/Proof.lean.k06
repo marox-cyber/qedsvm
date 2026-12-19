@@ -1,0 +1,19 @@
+aching one of Transfer's three success edges at top level (ported from
+    b-037's `ReachesTransferEdge`). -/
+def ReachesTransferEdge (fetch : Nat → Option Insn) (s0 : State) (n : Nat) : Prop :=
+  ∃ k, k ≤ n ∧ (executeFn fetch s0 k).callStack = [] ∧
+    ((executeFn fetch s0 k).pc = 4825 ∨
+      (executeFn fetch s0 k).pc = 4832 ∨
+      (executeFn fetch s0 k).pc = 5250)
+
+/-- CFG bridge prerequisite (ported from b-037): a clean exit-0 run from the
+    entrypoint reaches one of PCs 4825 / 4832 / 5250 at top level. Still open;
+    the intended route is the PathCond cut described in NOTES_b037.md with
+    stops {4825, 4832, 5250, 200, 312, 4725}. -/
+theorem exitZero_reachesTransferEdge
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h_live_exit : s0.exitCode = none) (h_live_vm : s0.vmError = none)
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_exit : (executeFn (Runne
