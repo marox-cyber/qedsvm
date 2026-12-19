@@ -1,0 +1,20 @@
+s0 field_source_owner field_authority_key)
+    (j : Nat) (pre : List Guard) (hpre : PassedGuards fetch s0 j pre)
+    (hsub : (ownerWordIGuards.map (·.g)).all (pre.contains ·) = true) :
+    False :=
+  h_not_owner (ownerKey_of_passed_owner fetch m s0 hsound hchk j
+    (hpre.sub (sub_of_all_contains hsub)))
+
+/-- **Allowance extraction.** On the delegate success route the PC 5218 check
+    (`jlt r4, r2, 4725`) takes its fall-through branch, so the input amount is
+    at most the source's delegated amount. The owner routes are excluded by
+    `h_not_owner`. -/
+theorem allowance_of_delegate_edge
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_edge : ReachesTransferEdge (Runner.fetchFromArray insns) s0 n)
+    (hnd : authorityNoData s0)
+    (h_not_owner : ¬ keyEq s0 field_source_owner field_authority_key)
+    (h_delegate : inByt

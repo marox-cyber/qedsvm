@@ -1,0 +1,24 @@
+  Concrete s0 a (executeFn fetch s0 j))
+    (hchk : iguardCheck m ig5218 = true)
+    (j n : Nat) (post : List Guard)
+    (hpost : PassedGuards fetch (executeFn fetch s0 j) (n - j) post)
+    (hmem : g5218 ∈ post) :
+    transferAmount s0 ≤ delegatedAmount s0 := by
+  have hp : PassedGuards fetch (executeFn fetch s0 j) (n - j) [g5218] :=
+    hpost.sub (by
+      intro g hg
+      simp only [List.mem_singleton] at hg
+      subst hg
+      exact hmem)
+  exact allowance_of_passed_5218 fetch m s0 hsound hchk (j + (n - j))
+    (PassedGuards.shift hp)
+
+/-- From an owner-route pre guard list, get a contradiction with the
+    non-owner hypothesis. -/
+theorem false_of_passed_pre_owner
+    (fetch : Nat → Option Insn) (m : Array (Option AState)) (s0 : State)
+    (hsound : ∀ j, (executeFn fetch s0 j).callStack = [] →
+      ∃ a, m.getD (executeFn fetch s0 j).pc none = some a ∧
+        Concrete s0 a (executeFn fetch s0 j))
+    (hchk : ownerWordIGuards.all (iguardCheck m) = true)
+    (h_not_owner : ¬ keyEq 
