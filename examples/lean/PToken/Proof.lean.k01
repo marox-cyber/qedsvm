@@ -1,1 +1,12 @@
-PLACEHOLDER
+/-
+  DRAFT for bounty b-038 (not open yet; statement unpublished).
+
+  Candidate statement:
+  "p-token clean exit 0 on a Transfer instruction with three distinct accounts and a no-data authority leaves the source balance (input offset 160) reduced by the instruction amount (input offset 31361) and the destination balance (input offset 10664) increased by that amount modulo 2^64."
+
+  This file is the draft proof skeleton.  It is NOT the final submission; it
+  collects the arithmetic core that the real proof will discharge once the
+  TransferSuccess edge-facts are ported.  See NOTES_b038.md.
+
+  Namespace: Examples.PTokenTransferBalanceProof
+-/
