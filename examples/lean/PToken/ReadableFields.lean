@@ -2,7 +2,7 @@
 namespace Examples.PTokenReadableFields
 
 abbrev field_account_count : Nat := 0
-abbrev field_account_count_width : Nat := 1
+abbrev field_account_count_width : Nat := 8
 
 abbrev field_source_data_length : Nat := 88
 abbrev field_source_data_length_width : Nat := 8
@@ -60,5 +60,8 @@ abbrev field_source_program_owner_width : Nat := 32
 
 abbrev field_destination_program_owner : Nat := 10552
 abbrev field_destination_program_owner_width : Nat := 32
+
+abbrev field_instruction_length : Nat := 31352
+abbrev field_instruction_length_width : Nat := 8
 
 end Examples.PTokenReadableFields

@@ -1,4 +1,4 @@
-import PToken.TransferSuccess
+import PToken.ProofCut312
 
 namespace Examples.PTokenTransferProof
 
@@ -6,72 +6,65 @@ open SVM.SBPF Examples.PTokenErrorTail Examples.PTokenErrorConvert Examples.PTok
 open Examples.PTokenReadableFields
 open Examples.PTokenSuccessPaths
 
-/-! ### Stop 200: excluded by the account-count guard -/
+/-! ### Every statically reachable `exit` is the shared exit at PC 3542 -/
 
-private def guard199to200 : Guard :=
-  ⟨199, .jeq .r2 (.imm 3) 304, 200⟩
-
-private theorem guard199to200_check :
-    ptokenInsns.all (fun insns =>
-      guardsCheck (Runner.fetchFromArray insns) ptNoret insns.size 198 200
-        [guard199to200]) = true := by
-  native_decide
-
-private theorem abs199_r2_check :
-    ptokenInsns.all (fun insns =>
-      decide ((((ptAbsMap insns).getD 199 none).map (fun a => a.r2)) =
-        some (.inLoad .byte 0))) = true := by
-  native_decide
-
-/-- No top-level run from the entrypoint reaches PC 200: the only static predecessor
-    is `jeq r2, 3, 304` at 199 (falling through only when `r2 != 3`), while the checked
-    abstract map pins `r2` at 199 to the account-count byte (3). -/
-theorem no_reach_200 (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
-    (hpc : s0.pc = 198) (hcs : s0.callStack = []) (h1 : s0.regs.r1 = Memory.INPUT_START)
-    (h10 : s0.regs.r10 = STACK_TOP) (h_account_count : inByte s0 field_account_count = 3)
-    (n : Nat) (hend : (executeFn (Runner.fetchFromArray insns) s0 n).callStack = [] ∧
-      (executeFn (Runner.fetchFromArray insns) s0 n).pc = 200) : False := by
+private def exitReachCheckOn (insns : Array Insn) : Bool :=
   let f := Runner.fetchFromArray insns
-  have hcheck : guardsCheck f ptNoret insns.size 198 200 [guard199to200] = true := by
-    have h := guard199to200_check
-    rw [hp, Option.all_some] at h
-    exact h
-  have hpass := path_condition f ptNoret (ptNoret_sound insns hp) insns.size 198 200
-    [guard199to200] hcheck s0 hpc hcs n hend
-  obtain ⟨j, hj, hcsj, hpcj, h0j, hstep⟩ := hpass guard199to200 (by simp)
-  have hstep' : (step (.jeq .r2 (.imm 3) 304) (executeFn f s0 j)).pc = 200 := by
-    simpa [guard199to200] using hstep
-  have hr2ne : (executeFn f s0 j).regs.get .r2 ≠ 3 := by
-    intro h3
-    have h304 : (step (.jeq .r2 (.imm 3) 304) (executeFn f s0 j)).pc = 304 := by
-      simp only [step]
-      rw [if_pos (by simpa using h3)]
-    rw [hstep'] at h304
-    cases h304
-  have hinit : Concrete s0 ptInit s0 := ptInit_concrete s0 h1 h10
-  have habs : absCheck f ptNoret (ptAbsMap insns) 198 ptInit = true := by
-    have h := absOk
-    rw [hp, Option.all_some] at h
-    exact h
-  obtain ⟨a, ha, hcon⟩ := abs_sound f ptNoret (ptNoret_sound insns hp) (ptAbsMap insns)
-    198 ptInit habs s0 hpc hcs hinit j hcsj
-  have ha199 : (ptAbsMap insns).getD 199 none = some a := by
-    simpa [f, hpcj] using ha
-  have h199 := abs199_r2_check
-  rw [hp, Option.all_some] at h199
-  simp only [decide_eq_true_eq] at h199
-  rw [ha199] at h199
-  have ha_r2 : a.r2 = .inLoad .byte 0 := by simpa using h199
-  have hden := hcon.1 .r2
-  simp only [AState.get, ha_r2, AVal.denote] at hden
-  have hval : (executeFn f s0 j).regs.get .r2 = 3 := by
-    rw [hden]
-    simpa [inByte, field_account_count] using h_account_count
-  exact hr2ne hval
+  let R := reachAvoid f ptNoret insns.size 198 (fun _ => false)
+  closedCheck f ptNoret R (fun _ => false) && R.getD 198 false &&
+    (List.range insns.size).all fun p =>
+      !(R.getD p false) ||
+      match f p with
+      | some .exit => decide (p = 3542)
+      | _ => true
+
+private theorem exitReachCheck_ok :
+    ptokenInsns.all exitReachCheckOn = true := by native_decide
+
+/-- A top-level run from the entrypoint whose current PC fetches `.exit` is at the
+    program's single top-level exit PC 3542. Static reachability from 198 contains no
+    other `.exit` instruction. -/
+theorem top_level_exit_pc_3542 (insns : Array Insn) (hp : ptokenInsns = some insns)
+    (s0 : State) (hpc : s0.pc = 198) (hcs : s0.callStack = []) (n : Nat)
+    (hcs_n : (executeFn (Runner.fetchFromArray insns) s0 n).callStack = [])
+    (hexit : ∃ insn, Runner.fetchFromArray insns (executeFn (Runner.fetchFromArray insns) s0 n).pc =
+      some insn ∧ insn = .exit) :
+    (executeFn (Runner.fetchFromArray insns) s0 n).pc = 3542 := by
+  let f := Runner.fetchFromArray insns
+  let R := reachAvoid f ptNoret insns.size 198 (fun _ => false)
+  have h := exitReachCheck_ok
+  rw [hp, Option.all_some] at h
+  simp only [exitReachCheckOn, Bool.and_eq_true, List.all_eq_true] at h
+  obtain ⟨⟨hclosed, h198⟩, hall⟩ := h
+  have hcc : ClosedExcept f ptNoret (fun pc => R.getD pc false) (fun _ => false) :=
+    closedExcept_of_check f ptNoret R (fun _ => false) hclosed
+  have hR0 : R.getD s0.pc false = true := by rw [hpc]; simpa using h198
+  have hRn : R.getD (executeFn f s0 n).pc false = true :=
+    never_leaves f ptNoret (ptNoret_sound insns hp) (fun pc => R.getD pc false) hcc
+      s0 hR0 hcs n hcs_n
+  obtain ⟨insn, hf, hi⟩ := hexit
+  have hp_lt : (executeFn f s0 n).pc < insns.size := by
+    by_cases hlt : (executeFn f s0 n).pc < insns.size
+    · exact hlt
+    · exfalso
+      have hnone : f (executeFn f s0 n).pc = none := by
+        change (if h : (executeFn f s0 n).pc < insns.size then
+          some (insns[(executeFn f s0 n).pc]'h) else none) = none
+        rw [dif_neg hlt]
+      have hf' : f (executeFn f s0 n).pc = some insn := hf
+      rw [hnone] at hf'
+      cases hf'
+  have hRget : (reachAvoid (Runner.fetchFromArray insns) ptNoret insns.size 198 (fun _ => false)).getD
+      (executeFn f s0 n).pc false = true := by
+    simpa [R, f] using hRn
+  have hcond := hall (executeFn f s0 n).pc (List.mem_range.mpr hp_lt)
+  rw [hf, hi] at hcond
+  simp only [hRget, Bool.not_true, Bool.false_or, decide_eq_true_eq] at hcond
+  exact hcond
 
 /-! ### Static cut to the shared success exit and the remaining stops -/
 
-private def cutStops : List Nat := [4825, 4832, 5250, 200, 312, 4725]
+def cutStops : List Nat := [4825, 4832, 5250, 200, 312, 4725]
 
 private theorem cutStops_check :
     ptokenInsns.all (fun insns =>

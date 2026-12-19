@@ -85,7 +85,7 @@
     {
       "name": "account_count",
       "offset": 0,
-      "width": 1
+      "width": 8
     },
     {
       "name": "source.data_length",
@@ -181,6 +181,11 @@
       "name": "destination.program_owner",
       "offset": 10552,
       "width": 32
+    },
+    {
+      "name": "instruction.length",
+      "offset": 31352,
+      "width": 8
     }
   ]
 }
