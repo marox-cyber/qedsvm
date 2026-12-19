@@ -1,0 +1,49 @@
+(absStepA authorityNoDataAssumed)
+    (Runner.fetchFromArray insns) ptNoret insns.size 198 ptInit
+
+theorem allowanceAbsOk :
+    ptokenInsns.all (fun insns =>
+      absCheckWith (absStepA authorityNoDataAssumed)
+        (Runner.fetchFromArray insns) ptNoret (allowanceAbsMap insns) 198 ptInit) = true := by
+  native_decide
+
+/-- Guard at PC 5218: `jlt r4, r2, 4725`, with `r4` pinned to the source's
+    delegated amount and `r2` pinned to the instruction amount. -/
+def g5218 : Guard :=
+  { pc := 5218, insn := .jlt .r4 (.reg .r2) 4725, onSucc := 5219 }
+
+def ig5218 : IGuard :=
+  ⟨g5218, .inLoad .dword field_source_delegated_amount,
+    .inLoad .dword field_instruction_amount⟩
+
+/-- The four owner-key comparison guards passed on the two owner routes. -/
+def ig4459 : IGuard :=
+  ⟨{ pc := 4459, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4460 },
+    .inLoad .dword field_source_owner, .inLoad .dword field_authority_key⟩
+
+def ig4462 : IGuard :=
+  ⟨{ pc := 4462, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4463 },
+    .inLoad .dword (field_source_owner + 8), .inLoad .dword (field_authority_key + 8)⟩
+
+def ig4465 : IGuard :=
+  ⟨{ pc := 4465, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4466 },
+    .inLoad .dword (field_source_owner + 16), .inLoad .dword (field_authority_key + 16)⟩
+
+def ig4468 : IGuard :=
+  ⟨{ pc := 4468, insn := .jne .r0 (.reg .r5) 4725, onSucc := 4469 },
+    .inLoad .dword (field_source_owner + 24), .inLoad .dword (field_authority_key + 24)⟩
+
+def ownerWordIGuards : List IGuard := [ig4459, ig4462, ig4465, ig4468]
+
+theorem allowance5218Ok :
+    ptokenInsns.all (fun insns => iguardCheck (allowanceAbsMap insns) ig5218) = true := by
+  native_decide
+
+theorem allowanceOwnerOk :
+    ptokenInsns.all (fun insns =>
+      ownerWordIGuards.all (iguardCheck (allowanceAbsMap insns))) = true := by
+  native_decide
+
+/-- Concrete-state soundness of the refined map. -/
+theorem allowance_sound (insns : Array Insn) (hp : ptokenInsns = some insns)
+    (s0 : State) (hpc : s0.pc = 198) (hcs
