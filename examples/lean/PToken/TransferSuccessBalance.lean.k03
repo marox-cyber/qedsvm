@@ -1,0 +1,22 @@
+ransferAmount (s0 : State) : Nat :=
+  inU64 s0 field_instruction_amount
+
+/-- The authority requirement without a multisig alternative: the authority is
+    the source's owner and signed, or the source's delegate and signed within
+    the delegated allowance. -/
+def TransferSuccessRequires (s0 : State) : Prop :=
+  (keyEq s0 field_source_owner field_authority_key ∧
+      inByte s0 field_authority_is_signer ≠ 0) ∨
+    (inByte s0 field_source_delegate_tag = 1 ∧
+      keyEq s0 field_source_delegate field_authority_key ∧
+      inByte s0 field_authority_is_signer ≠ 0 ∧
+      transferAmount s0 ≤ delegatedAmount s0)
+
+/-- The authority requirement without the allowance conjunct. This is the
+    complete part derivable from `TransferSpec`. -/
+def SignedAuthority (s0 : State) : Prop :=
+  (keyEq s0 field_source_owner field_authority_key ∧
+      inByte s0 field_authority_is_signer ≠ 0) ∨
+    (inByte s0 field_source_delegate_tag = 1 ∧
+      keyEq s0 field_source_delegate field_authority_key ∧
+      i

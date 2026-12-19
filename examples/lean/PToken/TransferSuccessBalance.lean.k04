@@ -1,0 +1,27 @@
+nByte s0 field_authority_is_signer ≠ 0)
+
+/-- The run reaches one of Transfer's three success edges at top level. -/
+def ReachesTransferEdge (fetch : Nat → Option Insn) (s0 : State) (n : Nat) : Prop :=
+  ∃ k, k ≤ n ∧ (executeFn fetch s0 k).callStack = [] ∧
+    ((executeFn fetch s0 k).pc = 4825 ∨
+      (executeFn fetch s0 k).pc = 4832 ∨
+      (executeFn fetch s0 k).pc = 5250)
+
+/-- With a no-data authority, the multisig alternatives of `TransferAuthority`
+    cannot hold. -/
+theorem signedAuthority_of_TransferAuthority
+    (s0 : State) (ha : TransferAuthority s0) (hnd : authorityNoData s0) :
+    SignedAuthority s0 := by
+  rcases ha with h | h | h | h
+  · exact Or.inl h
+  · exfalso
+    have hm := h.2
+    simp only [multisigNoSigners] at hm
+    have hl : inU64 s0 field_authority_data_length = 355 := hm.1
+    simp only [authorityNoData] at hnd
+    omega
+  · exact Or.inr ⟨h.1, h.2.1, h.2.2⟩
+  · exfalso
+    have hm := h.2.2
+    simp only [multisigNoSigners] at hm
+    have hl : inU64 s0 field_a
