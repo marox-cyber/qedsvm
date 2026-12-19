@@ -1,0 +1,18 @@
+falso
+    exact no_reach_312 insns hp s0 hpc hcs h1 h10 h_account_count h_source_len
+      h_destination_dup h_destination_len h_authority_dup h_authority_nodata
+      h_instruction_length h_discriminator j ⟨hcsj, h312⟩
+  · exfalso
+    have hexit_j : (executeFn (Runner.fetchFromArray insns) sj (n - j)).exitCode = some 0 := by
+      rw [← hcont']; exact h_exit
+    have hvm_j : (executeFn (Runner.fetchFromArray insns) sj (n - j)).vmError = none := by
+      rw [← hcont']; exact hvm_final
+    exact ptoken_4725_no_clean_exit_zero insns hp sj h4725 hcsj h0j (n - j) hexit_j hvm_j
+
+/-- **Bridge obligation (skeleton).** Under the Transfer, three distinct
+    accounts, no-data-authority scope, every top-level run from the
+    entrypoint that halts with exit code 0 writes the instruction amount
+    (input offset 31361) to the source balance (input offset 160) and to
+    the destination balance (input offset 10664, modulo 2^64).
+
+    The live-state hypotheses (`exitCode = none`, `vmError = none`) 
