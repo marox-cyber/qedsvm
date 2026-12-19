@@ -1,1 +1,1 @@
-import PToken.TransferSpec
+FULL_CONTENT_HERE
