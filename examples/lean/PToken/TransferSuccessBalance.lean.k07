@@ -1,0 +1,22 @@
+ n hend
+  exact signedAuthority_of_TransferAuthority s0 h.2.1 hnd
+
+/-- Any run that reaches one of the three Transfer success edges started from
+    a state whose authority is the signed owner or the signed delegate. -/
+theorem signedAuthority_of_reachesEdge
+    (insns : Array Insn) (hp : ptokenInsns = some insns) (s0 : State)
+    (hpc : s0.pc = 198) (hcs : s0.callStack = [])
+    (h1 : s0.regs.r1 = Memory.INPUT_START) (h10 : s0.regs.r10 = STACK_TOP)
+    (n : Nat)
+    (h_edge : ReachesTransferEdge (Runner.fetchFromArray insns) s0 n)
+    (hnd : authorityNoData s0) :
+    SignedAuthority s0 := by
+  obtain ⟨k, hk, hcsk, hpck⟩ := h_edge
+  rcases hpck with hpc_k | hpc_k | hpc_k
+  · exact signedAuthority_of_edge_4825 insns hp s0 hpc hcs h1 h10 k ⟨hcsk, hpc_k⟩ hnd
+  · exact signedAuthority_of_edge_4832 insns hp s0 hpc hcs h1 h10 k ⟨hcsk, hpc_k⟩ hnd
+  · exact signedAuthority_of_edge_5250 insns hp s0 hpc hcs h1 h10 k ⟨hcsk, hpc_k⟩ hnd
+
+/-! ### Allowance extraction from the PC 5218 check
+
+    The 
