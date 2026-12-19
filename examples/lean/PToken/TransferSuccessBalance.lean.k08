@@ -1,0 +1,21 @@
+generated input map does not fold the variable `address + offset` that
+    reads the instruction amount. Under the no-data-authority assumption, the
+    authority data length at offset 21096 is `0`. We extend the checked
+    abstract interpretation with that one assumed input word; then the loaded
+    amount at PC 4013 is pinned to input offset 31361 and the delegate check at
+    PC 5218 compares it with the source's delegated amount at offset 217. -/
+
+/-- The single assumed input word: the authority account data length is 0. -/
+def authorityNoDataAssumed : Assumed :=
+  [(field_authority_data_length, .dword, 0)]
+
+theorem assumedHolds_of_authorityNoData (s0 : State) (hnd : authorityNoData s0) :
+    AssumedHolds s0 authorityNoDataAssumed := by
+  intro x hx
+  simp only [authorityNoDataAssumed, List.mem_singleton] at hx
+  subst hx
+  exact hnd
+
+/-- Abstract map refined with the no-data-authority assumption. -/
+def allowanceAbsMap (insns : Array Insn) : Array (Option AState) :=
+  absMapWith 
