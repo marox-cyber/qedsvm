@@ -163,6 +163,7 @@ lean_lib Examples where
     `PToken.SuccessInputs,
     `PToken.ReadableFields,
     `PToken.TransferSpec,
+    `PToken.ProofTransferFields,
     `Multisig.MultisigGeneralization,
     -- Generated end-to-end lift demos (qedlift): .so → Lean module.
     -- Logger: a real, non-Pinocchio Solana program (Rust/solana-program)
